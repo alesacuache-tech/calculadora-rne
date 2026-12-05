@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rnecalc"
+version = "0.1.0"
+description = "Calculadora de escaleras y rampas segun el Reglamento Nacional de Edificaciones del Peru (RNE)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "alesacuache-tech" }]
+keywords = ["arquitectura", "rne", "peru", "escaleras", "rampas", "accesibilidad", "a120", "a010"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Spanish",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://github.com/alesacuache-tech/calculadora-rne"
+
+[project.scripts]
+rnecalc = "rnecalc:main"
+
+[tool.setuptools]
+py-modules = ["rnecalc"]
