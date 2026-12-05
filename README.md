@@ -2,6 +2,8 @@
 
 Calculadora libre de **escaleras y rampas** según el **Reglamento Nacional de Edificaciones del Perú (RNE)**, para arquitectos, estudiantes y proyectistas.
 
+### 👉 [Úsala en el navegador, sin instalar nada](https://alesacuache-tech.github.io/calculadora-rne/)
+
 Escribe la altura a salvar y obtén al instante el número de contrapasos, el paso, la verificación de la regla 2c + p y la longitud mínima de una rampa accesible, con las observaciones normativas.
 
 ## Qué verifica

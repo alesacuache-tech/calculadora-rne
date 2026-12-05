@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora RNE · Escaleras y rampas (A.010 / A.120)</title>
+<meta name="description" content="Calculadora gratuita de escaleras y rampas según el Reglamento Nacional de Edificaciones del Perú (RNE A.010 y A.120).">
+<meta property="og:title" content="Calculadora RNE: escaleras y rampas">
+<meta property="og:description" content="Contrapasos, pasos, 2c+p, descansos y pendiente de rampas según el RNE. Gratis y open source.">
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1d1d1b; --mute:#6b6a65; --ok:#1f7a4d; --bad:#b3261e; --acc:#2b4c7e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:28px 20px 8px; max-width:760px; margin:auto; }
+  h1 { font-size:1.6rem; margin:0 0 6px; }
+  header p { margin:0; color:var(--mute); }
+  main { max-width:760px; margin:auto; padding:12px 20px 40px; display:grid; gap:16px; }
+  .tabs { display:flex; gap:8px; }
+  .tabs button { flex:1; padding:12px; border:1px solid #d8d4ca; background:var(--card); border-radius:10px; font-size:1rem; cursor:pointer; }
+  .tabs button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  label { display:block; font-size:.9rem; color:var(--mute); margin:12px 0 4px; }
+  input { width:100%; padding:12px; font-size:1.1rem; border:1px solid #d8d4ca; border-radius:8px; }
+  .res { margin-top:18px; }
+  .estado { font-weight:700; font-size:1.2rem; padding:10px 14px; border-radius:8px; display:inline-block; }
+  .estado.ok { background:#e5f3ec; color:var(--ok); } .estado.bad { background:#fbe9e7; color:var(--bad); }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td { padding:8px 4px; border-bottom:1px solid #eee; } td:last-child { text-align:right; font-weight:600; }
+  ul.obs { color:var(--bad); padding-left:18px; }
+  svg { width:100%; height:auto; margin-top:14px; }
+  footer { max-width:760px; margin:auto; padding:0 20px 40px; font-size:.85rem; color:var(--mute); }
+  a { color:var(--acc); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Calculadora RNE</h1>
+  <p>Escaleras (Norma A.010) y rampas accesibles (Norma A.120) · Perú</p>
+</header>
+<main>
+  <div class="tabs">
+    <button id="tEsc" class="on">Escalera</button>
+    <button id="tRam">Rampa</button>
+  </div>
+
+  <section id="esc" class="card">
+    <label for="alt">Altura a salvar (m)</label>
+    <input id="alt" type="number" step="0.01" min="0" value="2.70" inputmode="decimal">
+    <label for="paso">Paso deseado (m) — opcional</label>
+    <input id="paso" type="number" step="0.01" min="0" placeholder="automático" inputmode="decimal">
+    <div class="res" id="rEsc"></div>
+  </section>
+
+  <section id="ram" class="card" hidden>
+    <label for="des">Diferencia de nivel (m)</label>
+    <input id="des" type="number" step="0.01" min="0" value="0.50" inputmode="decimal">
+    <label for="pen">Pendiente propuesta (%) — opcional</label>
+    <input id="pen" type="number" step="0.1" min="0" placeholder="—" inputmode="decimal">
+    <label for="anc">Ancho libre (m) — opcional</label>
+    <input id="anc" type="number" step="0.01" min="0" placeholder="—" inputmode="decimal">
+    <div class="res" id="rRam"></div>
+  </section>
+</main>
+<footer>
+  Herramienta de apoyo al diseño. Verifica siempre con la versión vigente del RNE y la normativa municipal.<br>
+  Código abierto (MIT): <a href="https://github.com/alesacuache-tech/calculadora-rne">github.com/alesacuache-tech/calculadora-rne</a> · ¿Encontraste un error? Abre un issue.
+</footer>
+<script>
+// Mismos parámetros que rnecalc.py
+const C_MAX=0.18, P_MIN=0.25, B_MIN=0.60, B_MAX=0.64, PASOS_TRAMO=17, ANCHO_RAMPA=0.90;
+const TABLA=[[0.25,12],[0.75,10],[1.20,8],[1.80,6],[2.00,4],[Infinity,2]];
+const $=id=>document.getElementById(id);
+const cm=x=>(x*100).toFixed(1)+' cm';
+const E=1e-9;
+
+function escalera(h, p){
+  const n=Math.ceil(+(h/C_MAX).toFixed(9)), c=h/n;
+  if(!(p>0)) p=Math.max(P_MIN, +((B_MIN+B_MAX)/2-2*c).toFixed(3));
+  const obs=[], b=2*c+p, pasos=n-1;
+  if(c>C_MAX+E) obs.push(`Contrapaso ${cm(c)} supera el máximo de 18 cm`);
+  if(p<P_MIN-E) obs.push(`Paso ${cm(p)} menor al mínimo de 25 cm`);
+  if(b<B_MIN-E||b>B_MAX+E) obs.push(`2c + p = ${cm(b)} fuera del rango 60–64 cm`);
+  const cumple=obs.length===0;
+  const tramos=Math.max(1,Math.ceil(pasos/PASOS_TRAMO));
+  const aviso = tramos>1 ? `Requiere ${tramos-1} descanso(s): máximo 17 pasos por tramo` : '';
+  return {n,c,p,b,pasos,tramos,cumple,obs,aviso,L:pasos*p};
+}
+function rampa(d, pen, an){
+  const pmax=TABLA.find(([l])=>d<=l+E)[1], obs=[];
+  let cumple=null;
+  if(pen>0){ cumple=pen<=pmax+E; if(!cumple) obs.push(`La pendiente ${pen} % supera el máximo de ${pmax} %`); }
+  if(an>0 && an<ANCHO_RAMPA-E){ cumple=false; obs.push(`Ancho ${an.toFixed(2)} m menor al mínimo de 0.90 m`); }
+  return {pmax, L:d/(pmax/100), cumple, obs};
+}
+function dibujo(r){
+  const k=Math.min(18, 280/Math.max(1,r.n)), w=r.pasos*r.p, h=r.n*r.c;
+  const s=Math.min(560/Math.max(w,0.01), 160/h);
+  let x=20, y=180, d=`M${x} ${y}`;
+  for(let i=0;i<r.n;i++){ y-=r.c*s; d+=` L${x} ${y}`; if(i<r.n-1){ x+=r.p*s; d+=` L${x} ${y}`; } }
+  return `<svg viewBox="0 0 600 200" aria-label="Perfil de la escalera"><path d="${d}" fill="none" stroke="#2b4c7e" stroke-width="2"/><line x1="10" y1="180" x2="590" y2="180" stroke="#ccc"/></svg>`;
+}
+function pintaEsc(){
+  const h=parseFloat($('alt').value), p=parseFloat($('paso').value);
+  if(!(h>0)){ $('rEsc').innerHTML=''; return; }
+  const r=escalera(h,p);
+  $('rEsc').innerHTML=`<span class="estado ${r.cumple?'ok':'bad'}">${r.cumple?'CUMPLE':'NO CUMPLE'}</span>
+  <table>
+   <tr><td>Contrapasos</td><td>${r.n} × ${cm(r.c)}</td></tr>
+   <tr><td>Pasos</td><td>${r.pasos} × ${cm(r.p)}</td></tr>
+   <tr><td>2c + p</td><td>${cm(r.b)}</td></tr>
+   <tr><td>Tramos mínimos</td><td>${r.tramos}</td></tr>
+   <tr><td>Desarrollo horizontal (sin descansos)</td><td>${r.L.toFixed(2)} m</td></tr>
+  </table>
+  ${r.obs.length?`<ul class="obs">${r.obs.map(o=>`<li>${o}</li>`).join('')}</ul>`:''}
+  ${r.aviso?`<p>ℹ️ ${r.aviso}</p>`:''}${dibujo(r)}`;
+}
+function pintaRam(){
+  const d=parseFloat($('des').value), pen=parseFloat($('pen').value), an=parseFloat($('anc').value);
+  if(!(d>0)){ $('rRam').innerHTML=''; return; }
+  const r=rampa(d,pen,an);
+  $('rRam').innerHTML=`${r.cumple===null?'':`<span class="estado ${r.cumple?'ok':'bad'}">${r.cumple?'CUMPLE':'NO CUMPLE'}</span>`}
+  <table>
+   <tr><td>Pendiente máxima (A.120)</td><td>${r.pmax} %</td></tr>
+   <tr><td>Longitud horizontal mínima</td><td>${r.L.toFixed(2)} m</td></tr>
+   <tr><td>Ancho libre mínimo</td><td>0.90 m</td></tr>
+  </table>
+  ${r.obs.length?`<ul class="obs">${r.obs.map(o=>`<li>${o}</li>`).join('')}</ul>`:''}`;
+}
+function tab(e){ const esc=e==='esc'; $('esc').hidden=!esc; $('ram').hidden=esc; $('tEsc').classList.toggle('on',esc); $('tRam').classList.toggle('on',!esc); }
+$('tEsc').onclick=()=>tab('esc'); $('tRam').onclick=()=>tab('ram');
+['alt','paso'].forEach(i=>$(i).addEventListener('input',pintaEsc));
+['des','pen','anc'].forEach(i=>$(i).addEventListener('input',pintaRam));
+pintaEsc(); pintaRam();
+</script>
+</body>
+</html>
